@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alena Rover · Диагностика</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10171e;color:#eff4f9;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:5vh auto;padding:0 24px}
+header,section,div{display:flex;justify-content:space-between;align-items:center;gap:16px}
+h1{font-size:clamp(22px,3vw,34px);letter-spacing:-.04em;margin:0}
+header{margin-bottom:24px;flex-wrap:wrap}
+section{align-items:flex-start;gap:24px}
+figure{margin:0;width:62%;position:relative;background:#05090e;border-radius:14px;overflow:hidden}
+img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain}
+figcaption{position:absolute;left:16px;top:16px;padding:6px 12px;background:#10171ee6;border-radius:8px}
+aside{flex:1;min-width:0}
+div{border-bottom:1px solid #33414d;padding:15px 0;flex-wrap:wrap}
+span,p{color:#afbdcb}
+b{font:500 16px monospace;overflow-wrap:anywhere}
+.good{color:#6be8bb}
+.warn{color:#ffbc74}
+p{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:760px){section{display:block}figure{width:100%}}
+</style>
+<main>
+<header><h1>Alena Rover · Диагностика</h1><b id="source">Подключение…</b></header>
+<section>
+<figure><img id="frame" alt="Ожидание изображения"><figcaption id="video">Ожидание</figcaption></figure>
+<aside>
+<div><span id="channel">Управление</span><b id="control">—</b></div>
+<div><span>Разрешение</span><b id="size">—</b></div>
+<div><span>Кадров/с за 3 с</span><b id="fps">—</b></div>
+<div><span>Возраст кадра</span><b id="age">—</b></div>
+<div><span>Получено кадров</span><b id="count">—</b></div>
+<div><span>Переподключения</span><b id="retries">—</b></div>
+<p id="note"></p>
+<p class="warn" id="error"></p>
+</aside>
+</section>
+</main>
+<script>
+const field = id => document.getElementById(id)
+async function poll() {
+  try {
+    const response = await fetch('/status', {signal:AbortSignal.timeout(2500)})
+    const data = await response.json()
+    for (const id of ['source','control','size','fps','count','retries']) {
+      field(id).textContent = data[id]
+    }
+    const simulation = data.source.startsWith('MCP')
+    field('channel').textContent = simulation ? 'Инструменты' : 'TCP при запуске'
+    field('note').textContent = simulation
+      ? 'Частота опроса симулятора ограничена двумя кадрами в секунду.'
+      : 'Порт управления проверен один раз без движения. Для повторной проверки перезапустите панель.'
+    field('control').className = data.connected ? 'good' : 'warn'
+    field('age').textContent = data.age === null ? '—' : data.age.toFixed(2) + ' с'
+    field('error').textContent = data.error ? 'Последняя ошибка · ' + data.error : ''
+    const live = data.video === 'Есть кадры' && data.age < 2
+    field('video').textContent = data.age >= 2 ? 'Кадр устарел · ' + data.video : data.video
+    field('video').className = live ? 'good' : 'warn'
+    if (data.frame) field('frame').src = data.frame
+    field('frame').style.opacity = live ? 1 : 0.4
+  } catch {
+    field('video').textContent = 'Панель отключена'
+    field('video').className = 'warn'
+    field('frame').style.opacity = 0.35
+    field('control').textContent = 'Нет связи'
+    field('control').className = 'warn'
+    for (const id of ['age','fps']) field(id).textContent = '—'
+  }
+  setTimeout(poll, 350)
+}
+poll()
+</script>
+</html>

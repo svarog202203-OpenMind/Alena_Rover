@@ -57,27 +57,33 @@ class Toy:
 
 
 def read_frame(stream) -> bytes:
+    return next(frames(stream))
+
+
+def frames(stream):
+    """Preserve unread bytes when one HTTP read contains several JPEGs."""
     data = bytearray()
     deadline = time.monotonic() + 3
-    start = -1
     while len(data) < 2_097_152 and time.monotonic() < deadline:
         chunk = stream.read1(8192)
         if not chunk:
             raise EOFError("Camera closed before a complete JPEG arrived")
-        offset = max(0, len(data) - 1)
         data.extend(chunk)
-        if start < 0:
-            start = data.find(b"\xff\xd8", offset)
+        while True:
+            start = data.find(b"\xff\xd8")
             if start < 0:
-                continue
-        end = data.find(b"\xff\xd9", max(offset, start + 2))
-        if end >= 0:
+                break
+            end = data.find(b"\xff\xd9", start + 2)
+            if end < 0:
+                break
             frame = bytes(data[start:end + 2])
             with Image.open(BytesIO(frame)) as image:
                 if image.format != "JPEG" or image.width * image.height > 4_000_000:
                     raise ValueError("Unexpected frame format or dimensions")
                 image.load()
-            return frame
+            del data[:end + 2]
+            yield frame
+            deadline = time.monotonic() + 3
     raise ValueError("Camera frame exceeded time or size limit")
 
 
