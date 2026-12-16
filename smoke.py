@@ -20,12 +20,15 @@ async def check():
             tools = await session.list_tools()
             assert {tool.name for tool in tools.tools} == {"observe", "step"}
             frame = await session.call_tool("observe", {})
-            Image.open(BytesIO(base64.b64decode(frame.content[0].data))).verify()
+            with Image.open(BytesIO(base64.b64decode(frame.content[0].data))) as image:
+                assert image.size == (640, 480)
+                image.verify()
             invalid = await session.call_tool("step", {"action": "jump"})
             assert invalid.isError
             for action in ("left", "right", "stop"):
                 result = await session.call_tool("step", {"action": action})
                 assert not result.isError and result.structuredContent["mode"] == "simulation"
+                assert set(result.structuredContent) == {"mode", "blocked", "moving", "at_goal"}
             print("MCP OK: tools, PNG, validation, turns and stop")
 
 
