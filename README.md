@@ -1,5 +1,7 @@
 # Alena Rover
 
+[Архитектура проекта и план разработки](ARCHITECTURE.md)
+
 **[Установка на Windows и подключение к ChatGPT](DEPLOY_CHATGPT.md)**
 
 Для первого запуска откройте панель командой `python dashboard.py` из окружения проекта после старта server.py. В режиме `python dashboard.py --toy 10.10.1.1` панель проверяет TCP и показывает MJPEG вашей игрушки. Адрес приведён для примера.
