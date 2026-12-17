@@ -1,7 +1,7 @@
 """Indoor toy rover simulator. Coordinates grow east and south."""
 from dataclasses import dataclass
 from io import BytesIO
-from threading import Lock
+from threading import RLock
 from typing import Literal
 
 from PIL import Image, ImageDraw
@@ -30,7 +30,7 @@ class Pose:
 class Simulator:
     def __init__(self):
         self.pose = Pose()
-        self.lock = Lock()
+        self.lock = RLock()
 
     def step(self, action: Action) -> dict:
         with self.lock:

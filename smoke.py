@@ -18,7 +18,9 @@ async def check(turns=True):
         async with ClientSession(reader, writer) as session:
             await session.initialize()
             tools = await session.list_tools()
-            assert {tool.name for tool in tools.tools} == {"observe", "step"}
+            required = {"observe", "step", "ask_owner", "answer_owner", "recall",
+                        "say", "route", "remember_object", "portrait", "rename_person", "forget_person"}
+            assert required <= {tool.name for tool in tools.tools}
             frame = await session.call_tool("observe", {})
             with Image.open(BytesIO(base64.b64decode(frame.content[0].data))) as image:
                 assert image.size == (640, 480)
